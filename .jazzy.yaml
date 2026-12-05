@@ -48,4 +48,3 @@ custom_categories:
     - kTSKReportUris
     - kTSKDisableDefaultReportUri 
     - kTSKExpirationDate
-    - kTSKAdditionalTrustAnchors
