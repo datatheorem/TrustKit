@@ -28,6 +28,7 @@ _site
 
 # Jazzy
 *.tgz
+/docs/documentation/
 
 # Swift Package Manager
 .build

@@ -3,21 +3,59 @@ name: Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
 jobs:
   xcframework:
     name: Attach XCFramework
+    if: github.event_name == 'release'
     runs-on: xcode-27
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - run: ./scripts/build_xcframework.sh
       - run: gh release upload "$GITHUB_REF_NAME" output/TrustKit-static.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+
+  docs:
+    name: Generate and deploy API documentation
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'release' && !github.event.release.prerelease)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Jazzy
+        run: gem install jazzy --version 0.15.5 --no-document
+      - name: Generate API documentation
+        run: jazzy
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
